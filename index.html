@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="My Notes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>My Notes</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#19263a;--line:#26364c;--muted:#9aabc1;--text:#f4f7fb;--accent:#8db8ff;--accent2:#b7d1ff;--danger:#ff8e9a}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    button,input,textarea{font:inherit} button{cursor:pointer;color:inherit}
+    .app{max-width:760px;margin:auto;min-height:100dvh;padding:22px 17px 40px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 22px}
+    .brand{font-size:25px;font-weight:750;letter-spacing:-.8px}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+    .round{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 13px}
+    .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px 15px;color:var(--text);outline:none;margin-bottom:18px}
+    .search:focus,input:focus,textarea:focus{border-color:var(--accent)}
+    .sectionhead{display:flex;align-items:center;justify-content:space-between;margin:21px 0 11px}
+    h2{font-size:16px;margin:0;font-weight:700}.muted{color:var(--muted)}
+    .folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .folder{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;min-height:85px}
+    .folder.active{border-color:var(--accent);background:#182943}
+    .folder .emoji{font-size:21px}.folder .fname{font-weight:650;margin-top:8px}.folder .count{font-size:12px;color:var(--muted);margin-top:3px}
+    .actions{display:flex;gap:8px;align-items:center}
+    .smallbtn{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:13px}
+    .primary{background:var(--accent);color:#101827;border:0;border-radius:13px;padding:12px 15px;font-weight:750}
+    .note{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin:9px 0;display:flex;gap:12px;align-items:flex-start}
+    .note-main{min-width:0;flex:1;text-align:left;background:none;border:0;padding:0}
+    .note-title{font-weight:700;overflow-wrap:anywhere}.preview{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .meta{font-size:11px;color:var(--muted);margin-top:9px}
+    .star{border:0;background:none;color:#f6ce76;font-size:20px;padding:0 3px}
+    .empty{text-align:center;color:var(--muted);padding:35px 15px;line-height:1.5}
+    .hidden{display:none!important}
+    .back{background:none;border:0;color:var(--accent);padding:8px 0;margin-bottom:12px}
+    .editor input,.editor textarea,.editor select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;color:var(--text);outline:none;margin:7px 0 14px}
+    .editor textarea{min-height:48vh;resize:vertical;line-height:1.55}
+    label{font-size:13px;color:var(--muted)}
+    .editorbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:5px}
+    .danger{color:var(--danger)}
+    .foot{color:var(--muted);font-size:11px;text-align:center;margin-top:26px}
+    @media(min-width:600px){.folders{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><div class="brand">My Notes</div><div class="sub">Your thoughts, organized.</div></div>
+    <button class="round" id="backupBtn" aria-label="Backup notes">↥ Backup</button>
+  </header>
+
+  <main id="home">
+    <input id="search" class="search" type="search" placeholder="Search notes…" autocomplete="off">
+    <div class="sectionhead"><h2>Subjects</h2><button class="smallbtn" id="addFolder">＋ Subject</button></div>
+    <div class="folders" id="folders"></div>
+    <div class="sectionhead"><h2 id="listHeading">Recent notes</h2><div class="actions"><button class="smallbtn" id="allNotes">All</button><button class="primary" id="newNote">＋ New note</button></div></div>
+    <div id="notes"></div>
+    <div class="foot">Saved on this device · Export a backup regularly</div>
+  </main>
+
+  <section id="editView" class="editor hidden">
+    <button class="back" id="back">← Back to notes</button>
+    <label for="noteTitle">TITLE</label>
+    <input id="noteTitle" maxlength="120" placeholder="Give your note a title">
+    <label for="noteFolder">SUBJECT</label>
+    <select id="noteFolder"></select>
+    <label for="noteBody">NOTE</label>
+    <textarea id="noteBody" placeholder="Start writing…"></textarea>
+    <div class="editorbar">
+      <div class="actions"><button class="smallbtn" id="favorite">☆ Favorite</button><button class="smallbtn danger" id="delete">Delete</button></div>
+      <button class="primary" id="save">Save note</button>
+    </div>
+  </section>
+</div>
+<input id="importFile" type="file" accept="application/json,.json" class="hidden">
+
+<script>
+(() => {
+ const KEY='subject-notes-v1';
+ const defaultFolders=[
+  {id:'school',name:'School',emoji:'📚'},
+  {id:'games',name:'Game development',emoji:'🎮'},
+  {id:'ideas',name:'Ideas',emoji:'💡'},
+  {id:'personal',name:'Personal',emoji:'🗂️'}
+ ];
+ let data;
+ try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!data || !Array.isArray(data.folders)||!Array.isArray(data.notes)) data={folders:defaultFolders,notes:[]};
+ let activeFolder='all',editingId=null;
+ const $=id=>document.getElementById(id);
+ const saveData=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Storage is full. Export a backup and remove some large notes.')}};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const folderName=id=>data.folders.find(f=>f.id===id)?.name||'Unsorted';
+ const showHome=()=>{$('home').classList.remove('hidden');$('editView').classList.add('hidden');render()};
+ function render(){
+  $('folders').innerHTML=data.folders.map(f=>`<button class="folder ${activeFolder===f.id?'active':''}" data-folder="${esc(f.id)}"><div class="emoji">${esc(f.emoji)}</div><div class="fname">${esc(f.name)}</div><div class="count">${data.notes.filter(n=>n.folder===f.id).length} notes</div></button>`).join('');
+  $('folders').querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>{activeFolder=b.dataset.folder;$('search').value='';render()});
+  const q=$('search').value.trim().toLowerCase();
+  let notes=data.notes.filter(n=>(activeFolder==='all'||n.folder===activeFolder)&&(!q||(n.title+' '+n.body+' '+folderName(n.folder)).toLowerCase().includes(q)));
+  notes.sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('listHeading').textContent=q?'Search results':activeFolder==='all'?'Recent notes':folderName(activeFolder);
+  $('notes').innerHTML=notes.length?notes.map(n=>`<article class="note"><button class="note-main" data-open="${esc(n.id)}"><div class="note-title">${esc(n.title||'Untitled note')}</div><div class="preview">${esc(n.body||'No text yet')}</div><div class="meta">${esc(folderName(n.folder))} · ${new Date(n.updated||Date.now()).toLocaleDateString()}</div></button><button class="star" data-star="${esc(n.id)}" aria-label="Toggle favorite">${n.favorite?'★':'☆'}</button></article>`).join(''):'<div class="empty">No notes here yet.<br>Create a note to get started.</div>';
+  $('notes').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openNote(b.dataset.open));
+  $('notes').querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{let n=data.notes.find(x=>x.id===b.dataset.star);n.favorite=!n.favorite;saveData();render()});
+ }
+ function openNote(id=null){
+  editingId=id;const n=data.notes.find(x=>x.id===id);
+  $('noteTitle').value=n?.title||'';$('noteBody').value=n?.body||'';
+  $('noteFolder').innerHTML=data.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.emoji)} ${esc(f.name)}</option>`).join('');
+  $('noteFolder').value=n?.folder||data.folders[0]?.id||'';
+  $('favorite').textContent=n?.favorite?'★ Favorited':'☆ Favorite';
+  $('delete').classList.toggle('hidden',!n);
+  $('home').classList.add('hidden');$('editView').classList.remove('hidden');$('noteTitle').focus();
+ }
+ $('save').onclick=()=>{
+  const title=$('noteTitle').value.trim()||'Untitled note',body=$('noteBody').value;
+  if(editingId){let n=data.notes.find(x=>x.id===editingId);Object.assign(n,{title,body,folder:$('noteFolder').value,updated:Date.now()})}
+  else data.notes.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title,body,folder:$('noteFolder').value,updated:Date.now(),favorite:false});
+  saveData();showHome();
+ };
+ $('back').onclick=showHome;
+ $('newNote').onclick=()=>openNote();
+ $('allNotes').onclick=()=>{activeFolder='all';$('search').value='';render()};
+ $('search').oninput=render;
+ $('favorite').onclick=()=>{if(!editingId)return;let n=data.notes.find(x=>x.id===editingId);n.favorite=!n.favorite;$('favorite').textContent=n.favorite?'★ Favorited':'☆ Favorite';saveData()};
+ $('delete').onclick=()=>{if(editingId&&confirm('Delete this note?')){data.notes=data.notes.filter(n=>n.id!==editingId);saveData();showHome()}};
+ $('addFolder').onclick=()=>{let name=prompt('Subject name:');if(!name||!name.trim())return;let emoji=prompt('Choose an emoji (optional):','📁')||'📁';let id='f'+Date.now();data.folders.push({id,name:name.trim(),emoji:[...emoji][0]||'📁'});activeFolder=id;saveData();render()};
+ $('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-notes-backup.json';a.click();URL.revokeObjectURL(a.href);};
+ // Long-press-free import path: tapping the Backup button offers restore when chosen from file picker.
+ $('backupBtn').addEventListener('contextmenu',e=>{e.preventDefault();$('importFile').click()});
+ $('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.folders)||!Array.isArray(x.notes))throw 0;if(confirm('Replace your current notes with this backup?')){data=x;saveData();render()}}catch(err){alert('That backup file is not valid.')}e.target.value=''};
+ // Restore is also available through the small prompt below the app title on touch devices.
+ $('backupBtn').onclick=()=>{const choice=prompt('Type EXPORT to download a backup, or IMPORT to restore one.');if(choice?.toUpperCase()==='IMPORT')$('importFile').click();else if(choice?.toUpperCase()==='EXPORT'){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-notes-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}};
+ render();
+ if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
